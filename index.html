@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>励新FC - 官方网站</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- 引入GSAP实现阻尼滚动/动画效果 -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        team: {
+                            primary: '#165DFF', // 球队主色（深蓝）
+                            secondary: '#FF7D00', // 辅助色（橙）
+                            dark: '#0F172A',
+                            light: '#F8FAFC'
+                        },
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            /* 自定义工具类 */
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .hover-scale {
+                transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            }
+            .hover-scale:hover {
+                transform: scale(1.03) translateY(-2px);
+            }
+            .glow-hover {
+                transition: box-shadow 0.3s ease;
+            }
+            .glow-hover:hover {
+                box-shadow: 0 0 15px rgba(22, 93, 255, 0.5);
+            }
+            .3d-tilt {
+                transition: transform 0.2s ease-out;
+                transform-style: preserve-3d;
+            }
+            /* 自定义滚动条 */
+            ::-webkit-scrollbar {
+                width: 8px;
+            }
+            ::-webkit-scrollbar-track {
+                background: #f1f5f9;
+            }
+            ::-webkit-scrollbar-thumb {
+                background: #165DFF;
+                border-radius: 4px;
+            }
+            ::-webkit-scrollbar-thumb:hover {
+                background: #0b4eda;
+            }
+        }
+        
+        /* 自定义鼠标指针 */
+        .custom-cursor {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            border: 2px solid #165DFF;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: 
+                width 0.2s ease, 
+                height 0.2s ease, 
+                border-color 0.2s ease, 
+                opacity 0.2s ease,
+                background-color 0.2s ease;
+            mix-blend-mode: difference;
+            background-color: rgba(22, 93, 255, 0.1);
+        }
+        
+        .custom-cursor.hover {
+            width: 60px;
+            height: 60px;
+            border-color: #FF7D00;
+            background-color: rgba(255, 125, 0, 0.2);
+            opacity: 0.7;
+        }
+        
+        .custom-cursor.click {
+            width: 30px;
+            height: 30px;
+            border-radius: 10px;
+            background-color: rgba(22, 93, 255, 0.3);
+        }
+        
+        /* 阻尼滚动基础样式 */
+        body {
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+        
+        /* 内容淡入动画容器 */
+        .animate-element {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        
+        .animate-element.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 背景轮播容器样式 */
+        .hero-slider {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .hero-slide {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+        }
+        
+        .hero-slide.active {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-team-light font-sans">
+    <!-- 自定义鼠标指针 -->
+    <div class="custom-cursor"></div>
+
+    <!-- 导航栏 -->
+    <nav class="bg-team-dark text-white sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <!-- 球队LOGO（第四张图） -->
+            <a href="#" class="text-2xl font-bold flex items-center glow-hover p-2 rounded-full">
+                <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center mr-2 overflow-hidden">
+                    <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecdba5aeba.webp" alt="励新FC LOGO" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecdba5aeba.webp'">
+                </div>
+                励新FC
+            </a>
+            <div class="hidden md:flex space-x-8">
+                <a href="#about" class="hover:text-team-secondary transition-colors glow-hover px-2 py-1 rounded">关于球队</a>
+                <a href="#team" class="hover:text-team-secondary transition-colors glow-hover px-2 py-1 rounded">球队成员</a>
+                <a href="#management" class="hover:text-team-secondary transition-colors glow-hover px-2 py-1 rounded">管理团队</a>
+                <a href="#contact" class="hover:text-team-secondary transition-colors glow-hover px-2 py-1 rounded">联系我们</a>
+            </div>
+            <!-- 移动端菜单按钮 -->
+            <button class="md:hidden text-white text-xl glow-hover p-2 rounded-full" id="menuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+        <!-- 移动端菜单 -->
+        <div class="md:hidden hidden bg-team-dark/95 absolute w-full" id="mobileMenu">
+            <div class="container mx-auto px-4 py-3 flex flex-col space-y-4">
+                <a href="#about" class="py-2 hover:text-team-secondary transition-colors glow-hover px-2 rounded">关于球队</a>
+                <a href="#team" class="py-2 hover:text-team-secondary transition-colors glow-hover px-2 rounded">球队成员</a>
+                <a href="#management" class="py-2 hover:text-team-secondary transition-colors glow-hover px-2 rounded">管理团队</a>
+                <a href="#contact" class="py-2 hover:text-team-secondary transition-colors glow-hover px-2 rounded">联系我们</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 英雄区（背景轮播） -->
+    <header class="relative h-[80vh] overflow-hidden">
+        <!-- 背景轮播容器 -->
+        <div class="hero-slider">
+            <div class="hero-slide active" style="background-image: url('https://picui.ogmua.cn/s1/2026/03/09/69aed2d8444e2.webp');"></div>
+            <div class="hero-slide" style="background-image: url('https://picui.ogmua.cn/s1/2026/03/09/69aed4f30f6c3.webp');"></div>
+            <div class="hero-slide" style="background-image: url('https://picui.ogmua.cn/s1/2026/03/09/69aed52828baa.webp');"></div>
+        </div>
+        
+        <div class="absolute inset-0 bg-team-dark/60 flex items-center justify-center">
+            <div class="text-center text-white px-4 animate-element">
+                <!-- 球队LOGO居中展示 -->
+                <div class="w-32 h-32 mx-auto mb-6 rounded-full bg-white p-2 overflow-hidden hover-scale">
+                    <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecdba5aeba.webp" alt="励新FC LOGO" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecdba5aeba.webp'">
+                </div>
+                <h1 class="text-[clamp(2.5rem,5vw,4rem)] font-bold mb-4 text-shadow">励新FC</h1>
+                <p class="text-[clamp(1rem,2vw,1.5rem)] mb-8 max-w-2xl mx-auto text-shadow">
+                    励精图治 · 全新出发 · 2024共创辉煌
+                </p>
+                <a href="#about" class="bg-team-primary hover:bg-team-primary/80 text-white px-8 py-3 rounded-full font-bold transition-colors hover-scale glow-hover">
+                    了解我们
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 关于球队 -->
+    <section id="about" class="py-20 px-4">
+        <div class="container mx-auto max-w-6xl">
+            <h2 class="text-[clamp(1.8rem,3vw,2.5rem)] font-bold text-center mb-16 text-team-dark animate-element">
+                <span class="inline-block relative">
+                    关于我们的球队
+                    <span class="absolute -bottom-2 left-0 w-full h-1 bg-team-primary rounded-full"></span>
+                </span>
+            </h2>
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <div class="hover-scale glow-hover rounded-xl overflow-hidden shadow-lg animate-element">
+                    <img src="https://picui.ogmua.cn/s1/2026/03/09/69aed2d846bf0.webp" alt="球队风采" class="w-full h-auto">
+                </div>
+                <div class="animate-element" style="transition-delay: 0.2s;">
+                    <h3 class="text-2xl font-bold mb-6 text-team-dark">励新FC简介</h3>
+                    <p class="mb-6 text-gray-700 leading-relaxed text-lg">
+                        励新FC成立于2024年，是一支由热爱足球的年轻人组成的新锐球队。我们秉承"励精图治、全新出发"的理念，致力于打造一支有凝聚力、有战斗力的业余足球队伍。
+                    </p>
+                    <p class="mb-8 text-gray-700 leading-relaxed text-lg">
+                        球队现有队员10余名，涵盖了不同职业、不同年龄段的足球爱好者。我们每周定期训练，积极参与各类业余足球赛事，在比赛中成长，在交流中进步。
+                    </p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-white p-6 rounded-lg shadow-md 3d-tilt glow-hover">
+                            <h4 class="font-bold text-team-dark mb-3"><i class="fas fa-calendar-alt text-team-primary mr-2"></i>成立时间</h4>
+                            <p class="text-lg">2024年</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md 3d-tilt glow-hover">
+                            <h4 class="font-bold text-team-dark mb-3"><i class="fas fa-users text-team-primary mr-2"></i>球队人数</h4>
+                            <p class="text-lg">10+人</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md 3d-tilt glow-hover">
+                            <h4 class="font-bold text-team-dark mb-3"><i class="fas fa-map-marker-alt text-team-primary mr-2"></i>主场地址</h4>
+                            <p class="text-lg">暂定</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-lg shadow-md 3d-tilt glow-hover">
+                            <h4 class="font-bold text-team-dark mb-3"><i class="fas fa-trophy text-team-primary mr-2"></i>球队目标</h4>
+                            <p class="text-lg">快乐踢球</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 球队核心成员（新增板块） -->
+    <section id="team" class="py-20 px-4 bg-gray-50">
+        <div class="container mx-auto max-w-6xl">
+            <h2 class="text-[clamp(1.8rem,3vw,2.5rem)] font-bold text-center mb-16 text-team-dark animate-element">
+                <span class="inline-block relative">
+                    球队核心成员
+                    <span class="absolute -bottom-2 left-0 w-full h-1 bg-team-primary rounded-full"></span>
+                </span>
+            </h2>
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- 队长（第一张图） -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale glow-hover animate-element 3d-tilt">
+                    <div class="w-full h-64 bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecf0f034d5.webp" alt="队长" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecf0f034d5.webp'">
+                    </div>
+                    <div class="p-6 text-center">
+                        <h3 class="text-xl font-bold text-team-dark mb-2">球队队长</h3>
+                        <p class="text-gray-600 mb-4">场上核心 / 战术指挥</p>
+                        <div class="flex justify-center space-x-4">
+                            <a href="#" class="text-team-primary hover:text-team-secondary transition-colors">
+                                <i class="fas fa-phone text-xl"></i>
+                            </a>
+                            <a href="#" class="text-team-primary hover:text-team-secondary transition-colors">
+                                <i class="fab fa-weixin text-xl"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 球队最性感的人（第五张图） -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale glow-hover animate-element 3d-tilt" style="transition-delay: 0.2s;">
+                    <div class="w-full h-64 bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecf69ce172.webp" alt="球队颜值担当" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecf69ce172.webp'">
+                    </div>
+                    <div class="p-6 text-center">
+                        <h3 class="text-xl font-bold text-team-dark mb-2">球队颜值担当</h3>
+                        <p class="text-gray-600 mb-4">人气选手 / 氛围担当</p>
+                        <div class="flex justify-center space-x-4">
+                            <a href="#" class="text-team-primary hover:text-team-secondary transition-colors">
+                                <i class="fas fa-phone text-xl"></i>
+                            </a>
+                            <a href="#" class="text-team-primary hover:text-team-secondary transition-colors">
+                                <i class="fab fa-weixin text-xl"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 网站开发者（第三张图） -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale glow-hover animate-element 3d-tilt" style="transition-delay: 0.4s;">
+                    <div class="w-full h-64 bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecf14ed144.webp" alt="网站开发者" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecf14ed144.webp'">
+                    </div>
+                    <div class="p-6 text-center">
+                        <h3 class="text-xl font-bold text-team-dark mb-2">网站开发者</h3>
+                        <p class="text-gray-600 mb-4">技术支持 / 维护</p>
+                        <div class="flex flex-col space-y-2 text-left">
+                            <div class="flex items-center justify-center">
+                                <i class="fas fa-envelope text-team-primary w-6"></i>
+                                <span>zpykfh@163.com</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 管理团队 -->
+    <section id="management" class="py-20 px-4">
+        <div class="container mx-auto max-w-6xl">
+            <h2 class="text-[clamp(1.8rem,3vw,2.5rem)] font-bold text-center mb-16 text-team-dark animate-element">
+                <span class="inline-block relative">
+                    管理团队
+                    <span class="absolute -bottom-2 left-0 w-full h-1 bg-team-primary rounded-full"></span>
+                </span>
+            </h2>
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- 老板 -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale glow-hover animate-element 3d-tilt">
+                    <div class="w-full h-64 bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecf0f034d5.webp" alt="球队老板" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecf0f034d5.webp'">
+                    </div>
+                    <div class="p-6 text-center">
+                        <h3 class="text-xl font-bold text-team-dark mb-2">球队老板</h3>
+                        <p class="text-gray-600 mb-4">创始人 / 投资人</p>
+                        <div class="flex flex-col space-y-2 text-left">
+                            <div class="flex items-center justify-center">
+                                <i class="fas fa-phone text-team-primary w-6"></i>
+                                <span>158 4662 7809（微信同号）</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 队务 -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale glow-hover animate-element 3d-tilt" style="transition-delay: 0.2s;">
+                    <div class="w-full h-64 bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecf1508803.webp" alt="队务" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecf1508803.webp'">
+                    </div>
+                    <div class="p-6 text-center">
+                        <h3 class="text-xl font-bold text-team-dark mb-2">队务</h3>
+                        <p class="text-gray-600 mb-4">日常管理 / 后勤保障</p>
+                        <div class="flex flex-col space-y-2 text-left">
+                            <div class="flex items-center justify-center">
+                                <i class="fas fa-weixin text-team-primary w-6"></i>
+                                <span>yuan13505508002</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 网站开发者（重复展示，便于查找） -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden hover-scale glow-hover animate-element 3d-tilt" style="transition-delay: 0.4s;">
+                    <div class="w-full h-64 bg-gray-200 flex items-center justify-center overflow-hidden">
+                        <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecf14ed144.webp" alt="网站开发者" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecf14ed144.webp'">
+                    </div>
+                    <div class="p-6 text-center">
+                        <h3 class="text-xl font-bold text-team-dark mb-2">网站开发者</h3>
+                        <p class="text-gray-600 mb-4">技术支持 / 维护</p>
+                        <div class="flex flex-col space-y-2 text-left">
+                            <div class="flex items-center justify-center">
+                                <i class="fas fa-envelope text-team-primary w-6"></i>
+                                <span>zpykfh@163.com</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 联系我们 -->
+    <section id="contact" class="py-20 px-4 bg-gray-50">
+        <div class="container mx-auto max-w-6xl">
+            <h2 class="text-[clamp(1.8rem,3vw,2.5rem)] font-bold text-center mb-16 text-team-dark animate-element">
+                <span class="inline-block relative">
+                    联系我们
+                    <span class="absolute -bottom-2 left-0 w-full h-1 bg-team-primary rounded-full"></span>
+                </span>
+            </h2>
+            <div class="grid md:grid-cols-2 gap-12">
+                <!-- 表单区域 -->
+                <div class="bg-white p-8 rounded-xl shadow-lg hover-scale glow-hover animate-element">
+                    <h3 class="text-2xl font-bold mb-6 text-team-dark">加入我们 / 商务合作（此表单为合作/加入/举报三合一的表单 如只想填写一项 其他可不选或者N/A）</h3>
+                    <!-- 腾讯问卷嵌入 -->
+                    <iframe src="https://wj.qq.com/s2/25918957/3dbb/" 
+                            width="100%" height="500" frameborder="0" class="rounded-lg"></iframe>
+                </div>
+                
+                <!-- 联系方式 -->
+                <div class="animate-element" style="transition-delay: 0.2s;">
+                    <div class="bg-white p-8 rounded-xl shadow-lg mb-8 hover-scale glow-hover 3d-tilt">
+                        <h3 class="text-2xl font-bold mb-6 text-team-dark">核心联系方式</h3>
+                        <div class="space-y-6">
+                            <div class="flex items-start">
+                                <div class="w-12 h-12 rounded-full bg-team-primary/10 flex items-center justify-center mr-4 flex-shrink-0">
+                                    <i class="fas fa-user-tie text-team-primary text-xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-lg text-team-dark mb-1">球队老板</h4>
+                                    <p class="text-gray-700">电话/微信：158 4662 7809</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="w-12 h-12 rounded-full bg-team-primary/10 flex items-center justify-center mr-4 flex-shrink-0">
+                                    <i class="fas fa-user-cog text-team-primary text-xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-lg text-team-dark mb-1">队务</h4>
+                                    <p class="text-gray-700">微信：yuan13505508002</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <div class="w-12 h-12 rounded-full bg-team-primary/10 flex items-center justify-center mr-4 flex-shrink-0">
+                                    <i class="fas fa-code text-team-primary text-xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-lg text-team-dark mb-1">网站开发者</h4>
+                                    <p class="text-gray-700">邮箱：zpykfh@163.com</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-team-dark text-white p-8 rounded-xl shadow-lg hover-scale glow-hover 3d-tilt">
+                        <h3 class="text-2xl font-bold mb-6">训练信息</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-map-marker-alt text-team-secondary mr-3 text-xl"></i>
+                                <span>训练地址：N/A（暂定）</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-clock text-team-secondary mr-3 text-xl"></i>
+                                <span>训练时间：N/A（暂定）</span>
+                            </div>
+                            <div class="flex items-center">
+                                <i class="fas fa-info-circle text-team-secondary mr-3 text-xl"></i>
+                                <span>备注：新人可直接到场咨询</span>
+                            </div>
+                        </div>
+                        <div class="mt-8 flex space-x-4">
+                            <a href="#" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center hover:bg-team-primary transition-colors glow-hover">
+                                <i class="fab fa-weixin text-xl"></i>
+                            </a>
+                            <a href="#" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center hover:bg-team-primary transition-colors glow-hover">
+                                <i class="fab fa-douyin text-xl"></i>
+                            </a>
+                            <a href="#" class="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center hover:bg-team-primary transition-colors glow-hover">
+                                <i class="fab fa-weibo text-xl"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="bg-team-dark text-white py-12 px-4">
+        <div class="container mx-auto max-w-6xl">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="mb-6 md:mb-0 text-center md:text-left">
+                    <a href="#" class="text-2xl font-bold flex items-center justify-center md:justify-start mb-2">
+                        <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center mr-2 overflow-hidden">
+                            <img src="https://picui.ogmua.cn/s1/2026/03/09/69aecdba5aeba.webp" alt="励新FC LOGO" class="w-full h-full object-cover" onerror="this.src='https://picui.ogmua.cn/s1/2026/03/09/69aecdba5aeba.webp'">
+                        </div>
+                        励新FC
+                    </a>
+                    <p class="text-gray-400">© 2024 励新FC 版权所有</p>
+                </div>
+                <div class="text-gray-400 text-center md:text-right">
+                    <p class="mb-2">励精图治 · 全新出发</p>
+                    <p>技术支持：<a href="mailto:zpykfh@163.com" class="text-team-secondary hover:underline">zpykfh@163.com</a></p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // 初始化GSAP ScrollTrigger
+        gsap.registerPlugin(ScrollTrigger);
+        
+        // 1. 背景轮播功能
+        const slides = document.querySelectorAll('.hero-slide');
+        let currentSlide = 0;
+        const slideInterval = 5000; // 5秒切换一次
+        
+        function showSlide(index) {
+            // 隐藏所有幻灯片
+            slides.forEach(slide => slide.classList.remove('active'));
+            // 显示当前幻灯片
+            slides[index].classList.add('active');
+        }
+        
+        function nextSlide() {
+            currentSlide = (currentSlide + 1) % slides.length;
+            showSlide(currentSlide);
+        }
+        
+        // 初始化显示第一张
+        showSlide(0);
+        // 设置自动轮播
+        setInterval(nextSlide, slideInterval);
+        
+        // 2. 自定义鼠标指针
+        const cursor = document.querySelector('.custom-cursor');
+        const interactiveElements = document.querySelectorAll('a, button, .glow-hover, input, textarea, iframe');
+        
+        // 鼠标移动跟随
+        document.addEventListener('mousemove', (e) => {
+            // 阻尼跟随效果
+            gsap.to(cursor, {
+                x: e.clientX,
+                y: e.clientY,
+                duration: 0.15,
+                ease: "power2.out"
+            });
+        });
+        
+        // 互动元素悬停效果
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                cursor.classList.add('hover');
+            });
+            el.addEventListener('mouseleave', () => {
+                cursor.classList.remove('hover');
+            });
+        });
+        
+        // 点击效果
+        document.addEventListener('mousedown', () => {
+            cursor.classList.add('click');
+        });
+        document.addEventListener('mouseup', () => {
+            cursor.classList.remove('click');
+        });
+        
+        // 3. 移动端菜单切换
+        const menuBtn = document.getElementById('menuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        
+        menuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+            const icon = menuBtn.querySelector('i');
+            if (icon.classList.contains('fa-bars')) {
+                icon.classList.replace('fa-bars', 'fa-times');
+            } else {
+                icon.classList.replace('fa-times', 'fa-bars');
+            }
+        });
+        
+        // 4. 平滑滚动（阻尼效果）
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                
+                if (!mobileMenu.classList.contains('hidden')) {
+                    mobileMenu.classList.add('hidden');
+                    menuBtn.querySelector('i').classList.replace('fa-times', 'fa-bars');
+                }
+                
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                
+                if (targetElement) {
+                    gsap.to(window, {
+                        scrollTo: {
+                            y: targetElement.offsetTop - 80,
+                            autoKill: false
+                        },
+                        duration: 0.8,
+                        ease: "power2.out"
+                    });
+                }
+            });
+        });
+        
+        // 5. 滚动时元素淡入+位移效果
+        const animateElements = document.querySelectorAll('.animate-element');
+        
+        animateElements.forEach(el => {
+            gsap.to(el, {
+                opacity: 1,
+                y: 0,
+                duration: 0.8,
+                scrollTrigger: {
+                    trigger: el,
+                    start: "top 80%",
+                    end: "top 50%",
+                    toggleActions: "play none none reverse"
+                }
+            });
+        });
+        
+        // 6. 3D Tilt 磁性吸附效果
+        const tiltElements = document.querySelectorAll('.3d-tilt');
+        
+        tiltElements.forEach(el => {
+            el.addEventListener('mousemove', (e) => {
+                const rect = el.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                // 计算倾斜角度（磁性吸附）
+                const rotateX = ((y - centerY) / centerY) * -5;
+                const rotateY = ((x - centerX) / centerX) * 5;
+                
+                gsap.to(el, {
+                    rotateX: rotateX,
+                    rotateY: rotateY,
+                    duration: 0.2,
+                    ease: "power1.out"
+                });
+            });
+            
+            el.addEventListener('mouseleave', () => {
+                // 恢复原位
+                gsap.to(el, {
+                    rotateX: 0,
+                    rotateY: 0,
+                    duration: 0.4,
+                    ease: "power2.out"
+                });
+            });
+        });
+        
+        // 7. 导航栏滚动效果
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('nav');
+            if (window.scrollY > 50) {
+                gsap.to(nav, {
+                    paddingTop: 8,
+                    paddingBottom: 8,
+                    backgroundColor: '#0F172A',
+                    boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+                    duration: 0.3
+                });
+            } else {
+                gsap.to(nav, {
+                    paddingTop: 12,
+                    paddingBottom: 12,
+                    backgroundColor: '#0F172A',
+                    boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
+                    duration: 0.3
+                });
+            }
+        });
+    </script>
+</body>
+</html>
